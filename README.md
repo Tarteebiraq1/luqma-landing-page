@@ -13,10 +13,12 @@ python3 -m http.server 8123
 
 ## الملفات
 - `index.html`: الصفحة والتنسيق كله.
-- `js/app.js`: الحركات والتحميل والتنقل بين المشاهد.
+- `js/app.js`: الحركات والتنقل بين المشاهد.
+- `js/scenes.js`: مشاهد بيبي بروكلي (نفس رسوم التطبيق) وخلفياتها.
 - `js/gsap.min.js` و`js/ScrollTrigger.min.js` و`js/lenis.min.js`: مكتبات الحركة، محلية.
 - `fonts/`: خطوط IBM Plex Sans Arabic وBaloo Bhaijaan 2.
-- `img/`: رسومات لقمة.
+- `img/`: أيقونة التطبيق وطبقات الشخصية لكل مشهد.
 
-## قبل النشر
-- روابط Google Play وApp Store والواتساب لسه ما مضافة. الأزرار مكتوب عليها «قريباً»، وتبين رسالة لحد ما تنضاف الروابط (`data-ph` بالـ`index.html`، والرسائل بـ`js/app.js`).
+## النشر على GitHub Pages
+Settings ← Pages ← Source: Deploy from a branch ← Branch: `main` / `(root)` ← Save.
+بعد دقيقة أو ثنتين يصير الموقع على: `https://tarteebiraq1.github.io/luqma-landing-page/`
