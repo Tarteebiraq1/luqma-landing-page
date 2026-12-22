@@ -48,7 +48,7 @@
   const placeTag = () => {
     const r = lb.getBoundingClientRect(), w = lbw.getBoundingClientRect();
     lbTag.style.left = ((r.left - w.left) + r.width * (190 / 360)) + 'px';
-    lbTag.style.top = ((r.top - w.top) + r.height * (68 / 190)) + 'px';
+    lbTag.style.top = ((r.top - w.top) + r.height * (143 / 190)) + 'px';
   };
 
   const fitLines = () => $$('#kitchen h2, #box h2').forEach(h => {
@@ -84,6 +84,11 @@
     e.preventDefault(); goTo(+a.dataset.go);
   });
 
+  /* the allergy chips: the scroll presses milk once, and people can press them too */
+  const milk = $('#milk'); let storyMilk = false;
+  const press = (c, on) => { c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); if (c === milk) $('#dishes').classList.toggle('nomilk', on); };
+  $$('#kid .chip').forEach(c => c.addEventListener('click', () => press(c, !c.classList.contains('on'))));
+
   /* tracking card follows the scroll */
   const steps = $$('#steps li'), stepsEl = $('#steps'), tstat = $('#tstat');
   const labels = ['استلمنا', 'بالمطبخ', 'بالطريق', 'وصل'];
@@ -110,7 +115,7 @@
 
   const startStory = () => {
     placeTag(); addEventListener('resize', placeTag);
-    if (!motion) { $('.hdoor').style.display = 'none'; $('.knock').style.display = 'none'; $('#milk').classList.add('on'); $$('.dish.m').forEach(x => { $('.dv', x).style.opacity = .4; $('em', x).style.opacity = 1; }); $$('.feat .ok').forEach(o => { o.style.transform = 'none'; }); lbTag.style.opacity = 1; setTrack(1); return; }
+    if (!motion) { $('.hdoor').style.display = 'none'; $('.knock').style.display = 'none'; press(milk, true); $$('.feat .ok').forEach(o => { o.style.transform = 'none'; }); lbTag.style.opacity = 1; setTrack(1); return; }
     const ease = 'power3.out', vh = () => innerHeight;
     const pin = (sel, len) => ({ trigger: sel, start: 'top top', end: () => '+=' + vh() * len, pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true });
 
@@ -144,21 +149,20 @@
       .fromTo(`#${id} .charw`, { yPercent: 60 }, { yPercent: 0, ease: 'back.out(1.2)' }, 0.1);
 
     /* 3 · the profile: card builds, milk gets tapped, milk dishes hide (pinned) */
-    sceneIn(G.timeline({ scrollTrigger: { ...pin('#kid', 1.9), onUpdate: s => $('#milk').classList.toggle('on', s.progress > 0.55) } }), 'kid')
+    sceneIn(G.timeline({ scrollTrigger: { ...pin('#kid', 1.9), onUpdate: t => { const want = t.progress > 0.72; if (want !== storyMilk) { storyMilk = want; press(milk, want); } } } }), 'kid')
       .fromTo('#kid .kick, #kid h2, #kid .lead', { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, ease }, 0.1)
       .fromTo('#kid .pcard', { y: 50, opacity: 0 }, { y: 0, opacity: 1, ease: 'back.out(1.2)' })
       .fromTo('#kid .chip', { y: 12, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, ease })
       .fromTo('#kid .dish', { y: 16, scale: 0.8, opacity: 0 }, { y: 0, scale: 1, opacity: 1, stagger: 0.06, ease: 'back.out(1.6)' })
-      .fromTo('#kid .chip.milk .rip', { scale: 0.6, opacity: 1 }, { scale: 1.6, opacity: 0, ease: 'power2.out' }, '+=.2')
-      .to('#kid .dish.m .dv', { opacity: 0.4, filter: 'grayscale(1)', stagger: 0.06, ease }, '+=.05')
-      .fromTo('#kid .dish em', { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, stagger: 0.08, ease: 'back.out(2)' }, '<.1')
+      .to({}, { duration: 0.6 })
       .fromTo('#kid .note-ok', { y: 18, opacity: 0 }, { y: 0, opacity: 1, ease })
       .to({}, { duration: 0.3 });
 
     /* 4 · the kitchen: ingredients fall into the pot, each promise gets its tick (pinned) */
     const t4 = sceneIn(G.timeline({ scrollTrigger: pin('#kitchen', 1.6) }), 'kitchen')
       .fromTo('#kitchen .kick, #kitchen h2', { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, ease }, 0.1)
-      .fromTo('#kitchen .feat', { x: -30, opacity: 0 }, { x: 0, opacity: 1, stagger: 0.08, ease }, 0.3);
+      .fromTo('#kitchen .recipe', { y: 60, opacity: 0, rotation: 3 }, { y: 0, opacity: 1, rotation: 0, ease: 'back.out(1.3)' }, 0.25)
+      .fromTo('#kitchen .feat .ic', { scale: 0, rotation: -25 }, { scale: 1, rotation: 0, stagger: 0.1, ease: 'back.out(1.8)' }, 0.5);
     const potY = () => $('#kitchen .charw').clientHeight * 0.64;
     $$('#kitchen .ing').forEach((el, i) => {
       t4.fromTo(el, { y: -160, opacity: 0, rotate: -30, scale: 1 }, { y: potY, rotate: 160, opacity: 1, ease: 'power2.in', duration: 0.55 }, 0.9 + i * 0.32)
@@ -171,16 +175,16 @@
     G.timeline({ scrollTrigger: pin('#box', 1.7) })
       .fromTo('#box .lb-art', { scale: 1.1, transformOrigin: '52% 90%' }, { scale: 1, ease: 'power2.out' }, 0)
       .fromTo('#box .kick, #box h2, #box .lead', { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, ease }, 0.1)
-      .fromTo(lid, { y: -70, opacity: 0 }, { y: -34, opacity: 1, ease }, 0.2)
-      .fromTo(foods, { scale: 0, opacity: 0, transformOrigin: '50% 50%' }, { scale: 1, opacity: 1, stagger: 0.22, ease: 'back.out(1.7)' })
-      .to(lid, { y: 10, rotation: 8, svgOrigin: '190 64', ease: 'power2.in' }, '+=.1')
+      .fromTo(lid, { y: -96, rotation: -10, x: 0, opacity: 0, svgOrigin: '190 100', smoothOrigin: false }, { y: -66, rotation: -7, opacity: 1, ease }, 0.2)
+      .fromTo(foods, { y: -170, scale: 0.7, opacity: 0, transformOrigin: '50% 100%' }, { y: 0, scale: 1, opacity: 1, stagger: 0.24, ease: 'back.out(1.5)' })
+      .to(lid, { x: 0, y: 0, rotation: 0, svgOrigin: '190 100', smoothOrigin: false, ease: 'power2.in' }, '+=.1')
       .to('#box .lb-art', { y: 6, duration: 0.08, yoyo: true, repeat: 1, ease: 'power1.out' })
       .fromTo(lbTag, { xPercent: -50, yPercent: -50, scale: 1.8, rotate: 20, opacity: 0 }, { xPercent: -50, yPercent: -50, scale: 1, rotate: -4, opacity: 1, ease: 'back.out(1.8)' })
       .fromTo('#box .tag', { y: 16, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, ease }, '<')
       .to({}, { duration: 0.3 });
 
     /* 6 · the road: he rides across the screen while the order moves along (pinned) */
-    // the street rolls by until the bike stops at Sara's door (x=2560 in the drawing), whatever the screen size
+    // the street rolls by until the bike stops at Maryam's door (x=2560 in the drawing), whatever the screen size
     const ride = f => () => {
       const k = $('#road .bgw').clientHeight / 900, c = $('#road .charw');
       return -Math.min(2560 * k - (c.offsetLeft + c.offsetWidth / 2), 4200 * k - innerWidth) * f;
@@ -194,7 +198,7 @@
       .fromTo('#road .wl.mid, #road .wl.near', { x: 0 }, { x: ride(1), ...go }, 0.3)
       .to({}, { duration: 0.6 });
 
-    /* 7 · the hand-over, played by the scroll: he walks up, knocks, the door opens, Sara gets her box */
+    /* 7 · the hand-over, played by the scroll: he walks up, knocks, the door opens, Maryam gets her box */
     const H = k => '#home ' + k;
     // the sign with the words swings in on its own clock, so it is never left half-written
     G.set(H('.bye'), { autoAlpha: 0 });
