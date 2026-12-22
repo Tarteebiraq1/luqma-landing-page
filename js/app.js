@@ -11,12 +11,9 @@
   // each app scene is a background drawing + the character; the background fills the section,
   // the character stands on its own so the words can sit beside it
   const parts = n => { const t = d.createElement('div'); t.innerHTML = window.sceneBlock(n); return t; };
-  $$('[data-bg]').forEach(el => {
-    const t = parts(+el.dataset.bg), bg = $('.sc-bg', t);
-    bg.setAttribute('preserveAspectRatio', 'xMidYMax slice');
-    $$('ellipse[cx="165"][cy="196"]', bg).forEach(e => e.remove()); // the app's floor shadow; the character brings its own
-    el.append(bg);
-  });
+  // phones centre the picture on the character (x=445 in the drawing), desktops show it whole
+  const fitWorld = () => { const p = innerWidth <= 900; $$('.wl:not(.wide)').forEach(v => v.setAttribute('viewBox', p ? (v.closest('#home') ? '91 0 890 900' : '0 0 890 900') : '0 0 1440 900')); };
+  fitWorld(); addEventListener('resize', fitWorld);
   $$('[data-char]').forEach(el => { const t = parts(+el.dataset.char); el.prepend($('.scene', t)); });
 
   /* the app logo, big, in "meet him" (own ids so the copies do not clash) */
@@ -77,7 +74,8 @@
   const top = el => { const p = el.parentElement; return ((p && p.classList.contains('pin-spacer')) ? p : el).getBoundingClientRect().top + window.scrollY; };
   const goTo = (i, instant) => {
     const el = secs[i]; if (!el) return;
-    const y = top(el);
+    const y = top(el) + (i === 6 && started && G && ST && motion ? innerHeight * 2.4 : 0); // the last stop shows the finished scene
+    if (lenis) lenis.resize(); // the pinned scenes make the page longer than Lenis last measured
     if (lenis) lenis.scrollTo(y, { duration: instant ? 0 : 1.5, immediate: !!instant });
     else window.scrollTo({ top: y, behavior: instant || reduce ? 'auto' : 'smooth' });
   };
@@ -101,31 +99,39 @@
   const dropPlate = () => {
     if (!motion) return;
     G.timeline()
-      .fromTo('#q .plate-wrap', { y: () => -innerHeight * 0.9, rotate: -25 }, { y: 0, rotate: 0, duration: 1, ease: 'bounce.out', overwrite: 'auto' })
-      .fromTo('#q .pshadow', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.9, ease: 'power2.out' }, 0)
-      .fromTo('#q .plate .q', { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(2.5)' }, 0.85)
-      .fromTo('#q .cut', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: 'power3.out' }, 0.5)
-      .fromTo('#q .chipf', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, stagger: 0.12, ease: 'back.out(2)' }, 0.7)
+      .fromTo('#q .plate-wrap', { y: -760, rotation: -14, svgOrigin: '380 480' }, { y: 0, rotation: 0, duration: 1.05, ease: 'bounce.out', overwrite: 'auto' })
+      .fromTo('#q .pshadow', { scale: 0.3, opacity: 0, svgOrigin: '386 504' }, { scale: 1, opacity: 0.34, duration: 0.9, ease: 'power2.out' }, 0)
+      .fromTo('#q .qp, #q .cut', { y: 0 }, { y: -16, duration: 0.12, yoyo: true, repeat: 1, stagger: 0.015, ease: 'power2.out' }, 0.38)
+      .fromTo('#q .plate-wrap .q', { scale: 0, rotation: 30, transformOrigin: '50% 100%' }, { scale: 1, rotation: 0, duration: 0.8, ease: 'elastic.out(1,.55)' }, 0.8)
+      .fromTo('#q .qsh', { opacity: 0 }, { opacity: 0.32, duration: 0.3 }, 0.85)
+      .fromTo('#q .fd', { scale: 0 }, { scale: 1, duration: 0.7, stagger: 0.1, ease: 'back.out(1.8)' }, 0.95)
       .fromTo('#q h1 .w', { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.8, stagger: 0.09, ease: 'power3.out' }, 0.3);
   };
 
   const startStory = () => {
     placeTag(); addEventListener('resize', placeTag);
-    if (!motion) { $('#milk').classList.add('on'); $$('.dish.m').forEach(x => { x.style.opacity = .35; $('em', x).style.opacity = 1; }); $$('.feat .ok').forEach(o => { o.style.transform = 'none'; }); lbTag.style.opacity = 1; setTrack(1); return; }
+    if (!motion) { $('.hdoor').style.display = 'none'; $('.knock').style.display = 'none'; $('#milk').classList.add('on'); $$('.dish.m').forEach(x => { $('.dv', x).style.opacity = .4; $('em', x).style.opacity = 1; }); $$('.feat .ok').forEach(o => { o.style.transform = 'none'; }); lbTag.style.opacity = 1; setTrack(1); return; }
     const ease = 'power3.out', vh = () => innerHeight;
     const pin = (sel, len) => ({ trigger: sel, start: 'top top', end: () => '+=' + vh() * len, pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true });
 
     /* 1 · the question: plate turns and lifts as you leave, words drift up */
     const q1 = { trigger: '#q', start: 'top top', end: 'bottom top', scrub: true };
-    G.fromTo('#q .plate', { rotate: 0 }, { rotate: 70, ease: 'none', immediateRender: false, scrollTrigger: q1 });
-    G.fromTo('#q .chipf.a', { yPercent: 0 }, { yPercent: -220, ease: 'none', immediateRender: false, scrollTrigger: q1 });
-    G.fromTo('#q .chipf.b', { yPercent: 0 }, { yPercent: -140, ease: 'none', immediateRender: false, scrollTrigger: q1 });
+    const drift = (sel, to) => G.fromTo(sel, { yPercent: 0, xPercent: 0 }, { ...to, ease: 'none', immediateRender: false, scrollTrigger: q1 });
+    drift('#q .qwall', { yPercent: 22 });
+    drift('#q .qset', { yPercent: -10 });
+    drift('#q .fd.a', { yPercent: -150, xPercent: -70 }); drift('#q .fd.b', { yPercent: -230, xPercent: -30 });
+    drift('#q .fd.c', { yPercent: -210, xPercent: 40 }); drift('#q .fd.e', { yPercent: -140, xPercent: 80 });
+    drift('#q .qfg', { yPercent: -70 });
+    if (matchMedia('(pointer:fine)').matches) {
+      const mv = [['.qwall', -10], ['.tabletop', -4], ['.qset', 12], ['.qfg', 46]].map(([k, n]) => [G.quickTo('#q ' + k, 'x', { duration: 0.9, ease: 'power3' }), n]);
+      $('#q').addEventListener('pointermove', e => { const k = e.clientX / innerWidth - 0.5; mv.forEach(([f, n]) => f(k * n)); });
+    }
     G.fromTo('#q .content', { yPercent: 0, opacity: 1 }, { yPercent: -20, opacity: 0.2, ease: 'none', immediateRender: false, scrollTrigger: { ...q1, start: '12% top' } });
     G.fromTo('#q .cue', { opacity: 1 }, { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#q', start: 'top top', end: '10% top', scrub: true } });
 
     /* 2 · meet him: the logo grows in from the hill, words light up as you read */
     G.timeline({ scrollTrigger: { trigger: '#hi', start: 'top 80%', end: 'center 52%', scrub: 0.7 } })
-      .fromTo('#hi .hill', { yPercent: 40 }, { yPercent: 0, ease })
+      .fromTo('#hi .bgw', { scale: 1.2 }, { scale: 1, ease })
       .fromTo('#hi .logo-wrap', { scale: 0.4, rotate: -20, yPercent: 30, opacity: 0 }, { scale: 1, rotate: 0, yPercent: 0, opacity: 1, ease: 'back.out(1.5)' }, '<')
       .fromTo('#hi .bubble', { scale: 0, opacity: 0, transformOrigin: '15% 100%' }, { scale: 1, opacity: 1, ease: 'back.out(2.2)' }, '-=.2')
       .fromTo('#hi h2 .w', { opacity: 0.12, y: 14 }, { opacity: 1, y: 0, stagger: 0.18, ease: 'none' }, '<')
@@ -138,13 +144,13 @@
       .fromTo(`#${id} .charw`, { yPercent: 60 }, { yPercent: 0, ease: 'back.out(1.2)' }, 0.1);
 
     /* 3 · the profile: card builds, milk gets tapped, milk dishes hide (pinned) */
-    sceneIn(G.timeline({ scrollTrigger: { ...pin('#kid', 1.7), onUpdate: s => $('#milk').classList.toggle('on', s.progress > 0.55) } }), 'kid')
+    sceneIn(G.timeline({ scrollTrigger: { ...pin('#kid', 1.9), onUpdate: s => $('#milk').classList.toggle('on', s.progress > 0.55) } }), 'kid')
       .fromTo('#kid .kick, #kid h2, #kid .lead', { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, ease }, 0.1)
       .fromTo('#kid .pcard', { y: 50, opacity: 0 }, { y: 0, opacity: 1, ease: 'back.out(1.2)' })
       .fromTo('#kid .chip', { y: 12, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, ease })
       .fromTo('#kid .dish', { y: 16, scale: 0.8, opacity: 0 }, { y: 0, scale: 1, opacity: 1, stagger: 0.06, ease: 'back.out(1.6)' })
       .fromTo('#kid .chip.milk .rip', { scale: 0.6, opacity: 1 }, { scale: 1.6, opacity: 0, ease: 'power2.out' }, '+=.2')
-      .to('#kid .dish.m', { opacity: 0.35, filter: 'grayscale(1)', stagger: 0.06, ease }, '+=.05')
+      .to('#kid .dish.m .dv', { opacity: 0.4, filter: 'grayscale(1)', stagger: 0.06, ease }, '+=.05')
       .fromTo('#kid .dish em', { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, stagger: 0.08, ease: 'back.out(2)' }, '<.1')
       .fromTo('#kid .note-ok', { y: 18, opacity: 0 }, { y: 0, opacity: 1, ease })
       .to({}, { duration: 0.3 });
@@ -174,22 +180,56 @@
       .to({}, { duration: 0.3 });
 
     /* 6 · the road: he rides across the screen while the order moves along (pinned) */
-    sceneIn(G.timeline({ scrollTrigger: { ...pin('#road', 2.2), onUpdate: s => setTrack(Math.min(1, Math.max(0, (s.progress - 0.1) / 0.85))) } }), 'road')
+    // the street rolls by until the bike stops at Sara's door (x=2560 in the drawing), whatever the screen size
+    const ride = f => () => {
+      const k = $('#road .bgw').clientHeight / 900, c = $('#road .charw');
+      return -Math.min(2560 * k - (c.offsetLeft + c.offsetWidth / 2), 4200 * k - innerWidth) * f;
+    };
+    const go = { ease: 'sine.inOut', duration: 4 };
+    G.timeline({ scrollTrigger: { ...pin('#road', 4.4), onUpdate: s => setTrack(Math.min(1, Math.max(0, (s.progress - 0.04) / 0.84))) } })
+      .fromTo('#road .charw', { x: () => -innerWidth * 0.5 }, { x: 0, ease: 'power2.out', duration: 0.8 }, 0)
       .fromTo('#road .kick, #road h2, #road .lead', { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, ease, duration: 0.3 }, 0.1)
       .fromTo('#road .track', { y: 50, opacity: 0 }, { y: 0, opacity: 1, ease: 'back.out(1.3)', duration: 0.3 }, 0.3)
-      .fromTo('#road .sc-city.far', { x: 0 }, { x: () => innerWidth > 900 ? -10 : -3, ease: 'none', duration: 2.4 }, 0.2)
-      .fromTo('#road .sc-city.mid', { x: 0 }, { x: () => innerWidth > 900 ? -24 : -7, ease: 'none', duration: 2.4 }, 0.2)
-      .fromTo('#road .charw', { x: () => innerWidth > 900 ? innerWidth * 0.05 : innerWidth * 0.12 }, { x: () => innerWidth > 900 ? -innerWidth * 0.04 : -innerWidth * 0.08, ease: 'none', duration: 2.4, immediateRender: false }, 0.2)
-      .to({}, { duration: 0.3 });
+      .fromTo('#road .wl.far', { x: 0 }, { x: ride(0.35), ...go }, 0.3)
+      .fromTo('#road .wl.mid, #road .wl.near', { x: 0 }, { x: ride(1), ...go }, 0.3)
+      .to({}, { duration: 0.6 });
 
-    /* 7 · arrival: the door, confetti and the download */
-    G.timeline({ scrollTrigger: { trigger: '#home', start: 'top 85%', end: 'top 10%', scrub: 0.7 } })
-      .fromTo('#home .bgw', { scale: 1.15 }, { scale: 1, ease: 'power2.out' }, 0)
-      .fromTo('#home .charw', { x: -120, opacity: 0 }, { x: 0, opacity: 1, ease: 'back.out(1.3)' }, 0.1)
-      .fromTo('#home h2 .w', { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, stagger: 0.07, ease }, 0.2)
-      .fromTo('#home .lead, #home .cta, #home .ig, #home .foot, #home .note', { y: 18, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.06, ease }, '<.2');
-    G.fromTo('#confetti .cf', { y: () => G.utils.random(80, 220), opacity: 0, scale: 0.2 }, { y: 0, opacity: 1, scale: 1, stagger: { each: 0.02, from: 'random' }, ease: 'power2.out',
-      scrollTrigger: { trigger: '#home', start: 'top 55%', end: 'top 0%', scrub: 0.6 } });
+    /* 7 · the hand-over, played by the scroll: he walks up, knocks, the door opens, Sara gets her box */
+    const H = k => '#home ' + k;
+    // the sign with the words swings in on its own clock, so it is never left half-written
+    G.set(H('.bye'), { autoAlpha: 0 });
+    ST.create({ trigger: '#home', start: 'top 62%',
+      onEnter: () => G.timeline({ defaults: { overwrite: 'auto' } })
+        .fromTo(H('.bye'), { autoAlpha: 0, y: -160, rotation: -5 }, { autoAlpha: 1, y: 0, rotation: 0, duration: 1.3, ease: 'elastic.out(1,.6)' }),
+      onLeaveBack: () => G.to(H('.bye'), { autoAlpha: 0, y: -120, duration: 0.3, overwrite: 'auto' }) });
+    G.set(H('.knock'), { opacity: 0 });
+    const step = { yoyo: true, repeat: 7, duration: 0.1, ease: 'sine.inOut' };
+    G.timeline({ scrollTrigger: pin('#home', 2.4) })
+      .fromTo(H('.charw'), { x: () => -innerWidth * 0.6 }, { x: 0, ease: 'power1.out', duration: 0.8 }, 0)
+      .fromTo(H('.charw .scene'), { rotation: -3, transformOrigin: '50% 95%' }, { rotation: 3, ...step }, 0)
+      .to(H('.charw .scene'), { rotation: 0, duration: 0.06 }, 0.8)
+      .fromTo(H('.knock'), { opacity: 0, scale: 0.3, svgOrigin: '470 290' }, { opacity: 1, scale: 1, ease: 'back.out(2)', duration: 0.2 }, 0.86)
+      .fromTo(H('.hdoor'), { x: 0 }, { x: 5, yoyo: true, repeat: 5, duration: 0.04, ease: 'none' }, 0.92)
+      .to(H('.knock'), { opacity: 0, scale: 0.6, duration: 0.12 }, 1.3)
+      .fromTo(H('.hdoor'), { scaleX: 1, skewY: 0, svgOrigin: '849 540' }, { scaleX: 0.13, skewY: -5, ease: 'power2.inOut', duration: 0.5 }, 1.3)
+      .fromTo(H('.sara'), { y: 46, scale: 0.86, svgOrigin: '735 738' }, { y: 0, scale: 1, ease: 'back.out(1.8)', duration: 0.4 }, 1.45)
+      .fromTo(H('.arm.l'), { rotation: -118, transformOrigin: '100% 100%' }, { rotation: 0, ease: 'back.out(1.6)', duration: 0.3 }, 1.75)
+      .fromTo(H('.arm.r'), { rotation: 118, transformOrigin: '0% 100%' }, { rotation: 0, ease: 'back.out(1.6)', duration: 0.3 }, 1.75)
+      .fromTo(H('.ul.a path'), { strokeDashoffset: 210 }, { strokeDashoffset: 0, duration: 0.3, ease: 'none' }, 1.75)
+      .fromTo(H('.gift'), { x: -170, scale: 0, opacity: 0, svgOrigin: '735 440' }, { x: 0, scale: 1, opacity: 1, duration: 0.55, ease: 'power1.out' }, 1.8)
+      .fromTo(H('.gift'), { y: 250 }, { y: -90, duration: 0.33, ease: 'power2.out' }, 1.8)
+      .to(H('.gift'), { y: 0, duration: 0.22, ease: 'bounce.out' }, 2.13)
+      .fromTo(H('.hrt'), { scale: 0, transformOrigin: '50% 100%' }, { scale: i => [1, 0.8, 1.25, 0.85, 1][i], stagger: 0.05, duration: 0.3, ease: 'back.out(2.4)' }, 2.3)
+      .fromTo('#confetti .cf', { y: () => G.utils.random(120, 300), opacity: 0, scale: 0.2 }, { y: 0, opacity: 1, scale: 1, stagger: { amount: 0.3, from: 'random' }, duration: 0.4, ease: 'power2.out' }, 2.25)
+      .fromTo(H('.ul.b path'), { strokeDashoffset: 210 }, { strokeDashoffset: 0, duration: 0.3, ease: 'none' }, 2.35)
+      .to({}, { duration: 0.25 });
+
+    // the mouse moves each world a little, near things more than far ones
+    if (matchMedia('(pointer:fine)').matches) secs.forEach(sec => {
+      if (sec.id === 'q' || sec.id === 'home') return;
+      const mv = [['.wl.far:not(.wide)', -10], ['.wl.mid:not(.wide)', 8], ['.fgw', 44]].map(([k, n]) => [$(k, sec), n]).filter(a => a[0]).map(([el, n]) => [G.quickTo(el, 'x', { duration: 0.9, ease: 'power3' }), n]);
+      sec.addEventListener('pointermove', e => { const k = e.clientX / innerWidth - 0.5; mv.forEach(([f, n]) => f(k * n)); });
+    });
 
     ST.addEventListener('refresh', placeTag);
     ST.refresh();
@@ -244,7 +284,7 @@
     setTimeout(() => intro.classList.add('gone'), reduce ? 50 : 1250);
     if (jump) setTimeout(() => goTo(6, true), 80);
     else setTimeout(dropPlate, reduce ? 0 : 350);
-    setTimeout(() => (jump ? $('#home .btn') : $('.brand')).focus({ preventScroll: true }), 900);
+    setTimeout(() => (jump ? $('#home .store') : $('.brand')).focus({ preventScroll: true }), 900);
   };
   $('#enter').addEventListener('click', () => enter(false));
   $('#skip').addEventListener('click', () => enter(true));
